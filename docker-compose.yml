@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: notaify
+      POSTGRES_USER: notaify
+      POSTGRES_PASSWORD: notaify
+    ports:
+      - "5432:5432"
+    volumes:
+      - notaify-postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - notaify
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: notaify
+      DB_USER: notaify
+      DB_PASSWORD: notaify
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - notaify
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - notaify
+
+networks:
+  notaify:
+
+volumes:
+  notaify-postgres-data:

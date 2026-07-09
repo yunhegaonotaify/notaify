@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: notaify-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:notaify}
+    username: ${DB_USER:notaify}
+    password: ${DB_PASSWORD:notaify}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+server:
+  port: ${SERVER_PORT:8080}
