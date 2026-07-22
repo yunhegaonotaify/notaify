@@ -8,8 +8,14 @@ shareable, version-oriented summary of that plan.
 
 Status legend: ✅ Done · 🚧 In Progress · 📋 Planned
 
+> **2026-07-22 pivot:** notaify's primary product is now a local, Notion-like
+> markdown vault manager (plain `.md` files on disk, Tauri + React/TS
+> client), with team sharing, LLM impact analysis, and GitHub/GitLab
+> ingestion following as later releases on the same backend. See
+> `plans/notaify-state.md` §0 for the full pivot rationale.
+
 ## v0.1.0 — Foundations
-Status: 📋 Planned
+Status: ✅ Done
 
 - Repo scaffold: LICENSE (Apache-2.0), README, `.gitignore`
 - Docker Compose skeleton (backend + Postgres + frontend)
@@ -17,39 +23,66 @@ Status: 📋 Planned
 - React + TypeScript project skeleton
 - Postgres + pgvector setup
 
-## v0.2.0 — GitHub Ingestion & LLM Impact Analysis
+## v0.2.0 — Local Markdown Vault Manager
 Status: 📋 Planned
 
-- GitHub webhook endpoint (push events)
-- Diff extraction and raw event persistence
-- Pluggable `LlmClient` interface with cloud implementation
-- LLM-based impact analysis: what changed, what's missing, who's impacted
+- Tauri + React/TypeScript desktop client (macOS, then Windows)
+- Open a local folder as a vault; sidebar file/folder tree
+- Notion-like block editor for `.md` files
+- Create/rename/move/delete files and folders; live-save to disk
+- File I/O behind a client-side abstraction (local filesystem now, swappable
+  for a backend API call in a later release)
 
-## v0.3.0 — Website Link Indexing & Cross-Check
+**v0.2.0 is the first usable release: a local, single-user markdown editor.**
+
+## v0.3.0 — Team Sharing / Sync Backend
+Status: 📋 Planned
+
+- Extend the existing Spring Boot + Postgres backend to push/pull/share vault
+  content across clients
+- Client file-I/O abstraction (v0.2.0) swapped to call this backend
+
+## v0.4.0 — LLM Impact Analysis
+Status: 📋 Planned
+
+- Pluggable `LlmClient` interface with cloud implementation
+- Analyze markdown content changes: what changed, what's missing, who's
+  impacted
+
+## v0.5.0 — GitHub/GitLab Notification Ingestion
+Status: 📋 Planned
+
+- Webhook endpoint(s) for GitHub/GitLab push events
+- Diff extraction and raw event persistence
+- Feeds into the v0.4.0 impact-analysis pipeline as an additional change
+  source alongside local markdown edits
+
+## v0.6.0 — Website Link Indexing & Cross-Check
 Status: 📋 Planned
 
 - `links.yaml` loader for the tracked website link list
 - Incremental re-indexing (ETag / Last-Modified / content-hash — only
   re-embed changed pages, not full re-crawls)
 - Embedding storage in pgvector
-- Git-triggered cross-check: diff embedding → vector similarity shortlist →
-  LLM relevance confirmation
+- Change-triggered cross-check: diff embedding → vector similarity shortlist
+  → LLM relevance confirmation
 
-## v1.0.0 — Dashboard & Self-Hosting
+## v1.0.0 — Dashboard, Web Client & Self-Hosting
 Status: 📋 Planned
 
-- REST API for flagged impact items
-- React dashboard UI (what changed, what's missing, who's impacted, related
-  links)
-- Docker Compose packaging for one-command self-hosting
+- Web deployment of the client (same React/TS codebase as the desktop app)
+- Dashboard view of flagged impact items across a team's shared vault
+- Tauri build/signing for macOS & Windows; Docker Compose packaging for the
+  backend
 - Setup docs and contribution guide
 
-**v1.0.0 is the first complete, self-hostable release of notaify.**
+**v1.0.0 is the first complete, self-hostable, team-shareable release of
+notaify.**
 
 ## Backlog (post-v1, not yet scheduled)
 
-These are deferred by design (see `plans/notaify-state.md` §4) — listed here
-so the direction is visible, not because they're committed:
+These are deferred by design (see `plans/notaify-state.md` §4/§6) — listed
+here so the direction is visible, not because they're committed:
 
 - Additional sources: Jira/Linear, generic website change detection beyond
   the tracked link list
@@ -59,6 +92,8 @@ so the direction is visible, not because they're committed:
 - Per-user notification preferences
 - Dashboard authentication & multi-tenancy
 - Dedicated vector DB (if link volume outgrows pgvector)
+- Native per-platform clients (SwiftUI, etc.) if the shared web-tech client
+  proves insufficient for platform-native feel
 
 ---
 
