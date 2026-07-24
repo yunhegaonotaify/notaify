@@ -47,10 +47,6 @@ function VaultWorkspace() {
   return (
     <main className="vault-app">
       <aside className="vault-sidebar">
-        <div className="vault-sidebar__header">
-          <span title={vaultRoot}>{vaultRoot.split("/").pop()}</span>
-          <button onClick={() => void openVaultPicker()}>Switch…</button>
-        </div>
         <FileTree vaultRoot={vaultRoot} />
       </aside>
       <EditorPane />

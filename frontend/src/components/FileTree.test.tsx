@@ -6,6 +6,7 @@ import { FileTree } from "./FileTree";
 
 const listDirectory = vi.fn();
 const openFile = vi.fn();
+const openVaultPicker = vi.fn();
 const createFile = vi.fn();
 const createDirectory = vi.fn();
 const renameEntry = vi.fn();
@@ -16,6 +17,7 @@ vi.mock("../vault/VaultContext", () => ({
   useVault: () => ({
     listDirectory,
     openFile,
+    openVaultPicker,
     createFile,
     createDirectory,
     renameEntry,
@@ -87,7 +89,9 @@ describe("FileTree", () => {
 
   it("creates a new file via the folder context menu", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "prompt").mockReturnValue("new-note.md");
+    listDirectory.mockImplementation((path: string) =>
+      path === "/vault" ? Promise.resolve(rootEntries) : Promise.resolve([]),
+    );
     createFile.mockResolvedValue("/vault/notes/new-note.md");
     render(<FileTree vaultRoot="/vault" />);
 
@@ -95,7 +99,26 @@ describe("FileTree", () => {
     await user.pointer({ keys: "[MouseRight]", target: screen.getByText("notes") });
     await user.click(await screen.findByText("New file"));
 
+    const input = await screen.findByPlaceholderText("File name");
+    await user.type(input, "new-note.md");
+    await user.keyboard("{Enter}");
+
     expect(createFile).toHaveBeenCalledWith("/vault/notes", "new-note.md");
+  });
+
+  it("creates a new file via the toolbar button", async () => {
+    const user = userEvent.setup();
+    createFile.mockResolvedValue("/vault/new-note.md");
+    render(<FileTree vaultRoot="/vault" />);
+
+    await screen.findByText("notes");
+    await user.click(screen.getByTitle("New file"));
+
+    const input = await screen.findByPlaceholderText("File name");
+    await user.type(input, "new-note");
+    await user.keyboard("{Enter}");
+
+    expect(createFile).toHaveBeenCalledWith("/vault", "new-note.md");
   });
 
   it("deletes an entry after confirmation", async () => {
@@ -137,5 +160,15 @@ describe("FileTree", () => {
     fireDragEvent(target.closest(".tree-row")!, "drop");
 
     await waitFor(() => expect(moveEntry).toHaveBeenCalledWith("/vault/readme.md", "/vault/notes"));
+  });
+
+  it("opens the vault picker from the toolbar switch-vault button", async () => {
+    const user = userEvent.setup();
+    render(<FileTree vaultRoot="/vault" />);
+
+    await screen.findByText("notes");
+    await user.click(screen.getByTitle("Switch vault"));
+
+    expect(openVaultPicker).toHaveBeenCalled();
   });
 });
