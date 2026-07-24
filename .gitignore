@@ -1,9 +1,10 @@
-# Java / Maven
-target/
-*.class
-*.jar
-*.war
-!.mvn/wrapper/maven-wrapper.jar
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+backend/chroma-data/
 
 # Node / React
 node_modules/
