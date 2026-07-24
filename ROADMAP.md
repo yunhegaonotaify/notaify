@@ -23,8 +23,11 @@ Status: ✅ Done
 - React + TypeScript project skeleton
 - Postgres + pgvector setup
 
+  (Superseded — see v0.2.5: the Spring Boot/Postgres backend was deleted and
+  replaced with a Python FastAPI + LangChain RAG service.)
+
 ## v0.2.0 — Local Markdown Vault Manager
-Status: 📋 Planned
+Status: ✅ Done
 
 - Tauri + React/TypeScript desktop client (macOS, then Windows)
 - Open a local folder as a vault; sidebar file/folder tree
@@ -35,11 +38,23 @@ Status: 📋 Planned
 
 **v0.2.0 is the first usable release: a local, single-user markdown editor.**
 
+## v0.2.5 — RAG Backend (search/Q&A infrastructure)
+Status: ✅ Done
+
+- Python FastAPI + LangChain service replacing the Spring Boot/Postgres
+  backend scaffold
+- Markdown chunking, OpenAI embeddings, local Chroma vector store scoped per
+  vault (`vault_id` metadata filter)
+- `/vaults/{vault_id}/documents` upsert/move/delete, `/vaults/{vault_id}/query`
+  (retrieval + Anthropic Claude answer generation)
+- Not yet wired to the Tauri client — see `plans/notaify-state.md` §0.1
+
 ## v0.3.0 — Team Sharing / Sync Backend
 Status: 📋 Planned
 
-- Extend the existing Spring Boot + Postgres backend to push/pull/share vault
-  content across clients
+- Extend the v0.2.5 FastAPI service so vault content can be pushed/pulled/
+  shared across clients
+- Wire the Tauri client to call the v0.2.5 `/query` endpoint for search/Q&A
 - Client file-I/O abstraction (v0.2.0) swapped to call this backend
 
 ## v0.4.0 — LLM Impact Analysis

@@ -24,6 +24,30 @@ what's now missing/incomplete, and who's impacted — carries forward, but:
   (Spring Boot + Postgres/pgvector, scaffolded on `main` at `dd4b18d`) is
   kept as-is and will serve as the future shared/sync/LLM backend.
 
+## 0.1 Backend Replacement (2026-07-24)
+
+The Spring Boot + Postgres/pgvector backend described in §0 was never
+extended past its health-check skeleton and is now **replaced**, per explicit
+user decision, with a Python FastAPI + LangChain RAG service so semantic
+search/Q&A over the vault can be built directly rather than through a Java
+backend. This supersedes §3.4 and the backend line of §5 below.
+
+- `backend/` (Java/Spring Boot), `db/init.sql`, and `docker-compose.yml` are
+  deleted from the repo (no longer "retained untouched" — they're gone).
+- New `backend/` is a FastAPI service: chunk → embed (OpenAI
+  `text-embedding-3-small`) → store (Chroma, local file-backed, scoped per
+  `vault_id` metadata filter) → retrieve top-k → answer via Anthropic Claude
+  (`claude-sonnet-4-6`). See `backend/README.md` for the API surface
+  (`/health`, `/vaults/{vault_id}/documents` upsert/move/delete,
+  `/vaults/{vault_id}/query`).
+- This is delivered ahead of Phase 2/3 in §7 as infrastructure — the Tauri
+  client is **not yet wired** to call it (still out of scope per §4 "any
+  backend/network calls" until that wiring is explicitly scheduled). No auth/
+  tenancy model yet; `vault_id` is caller-provided and trusted.
+- Impact analysis (Phase 3) is expected to build on this same RAG
+  infrastructure rather than a separate pipeline, once search/Q&A is
+  validated against a real vault.
+
 ## 1. Problem & Goals
 
 notaify helps individuals and teams manage knowledge stored as markdown, and
@@ -69,10 +93,9 @@ rename/move/delete files and folders, live-save to disk.
   feel.
 
 ### 3.4 Backend
-None in Phase 1. The existing Spring Boot + Postgres/pgvector service
-(scaffolded on `main`, commit `dd4b18d`) is retained untouched as the future
-shared backend for sync, sharing, and LLM-driven phases — not modified or
-extended until a later phase needs it.
+No backend calls from the Phase 1 client itself (client remains local-only,
+per §4). A backend now exists in the repo ahead of schedule — see §0.1 — but
+the client is not wired to it in Phase 1.
 
 ### 3.5 Packaging
 Tauri build producing a macOS `.app` (and Windows executable once validated
@@ -94,13 +117,16 @@ remains relevant for later phases but is untouched in Phase 1.
 - **Client**: React + TypeScript, packaged via Tauri (Rust shell) for
   macOS/Windows; same UI codebase portable to a future web deployment.
 - **Storage**: local filesystem (`.md` files), no client-side DB in Phase 1.
-- **Backend** (retained, untouched in Phase 1): Java/Spring Boot,
-  Postgres + pgvector, for future sync/sharing/LLM phases.
-- **LLM**: deferred; pluggable `LlmClient` concept from the prior design
-  carries forward conceptually for whichever future phase reintroduces it.
-- **Code standard**: Java code (when touched in later phases) continues to
-  define `String fn = "methodName"` and include `{fn}` in log statements,
-  per the user's global Java conventions.
+- **Backend**: Python FastAPI + LangChain RAG service (Chroma vector store,
+  OpenAI embeddings, Anthropic chat model) — see §0.1. Replaces the
+  Spring Boot + Postgres/pgvector scaffold from Phase 0.
+- **LLM**: Anthropic Claude via LangChain, already wired into the backend's
+  `/query` endpoint (§0.1); the pluggable `LlmClient` concept from the prior
+  design is superseded by this concrete integration.
+- **Code standard**: Java code standards no longer apply to `backend/` since
+  it is now Python. If a future phase reintroduces Java anywhere, the
+  `String fn = "methodName"` / `{fn}` logging convention still applies per
+  the user's global Java conventions.
 
 ## 6. Open Questions / Risks (carried forward, not blocking Phase 1)
 
@@ -118,6 +144,7 @@ remains relevant for later phases but is untouched in Phase 1.
 Phase 0 — Repo scaffold (done, commit `dd4b18d` on `main`): directory
 structure, LICENSE (Apache-2.0), README, `.gitignore`, Docker Compose
 skeleton, Spring Boot + React project skeletons, Postgres + pgvector setup.
+(Spring Boot/Postgres backend later deleted and replaced — see §0.1.)
 
 **Phase 1 — Local markdown vault manager (this pivot):** Tauri + React/TS
 desktop client. Open a local folder as a vault, sidebar file/folder tree,
@@ -125,15 +152,21 @@ Notion-like block editor for `.md` files, create/rename/move/delete
 files/folders, save to disk. File I/O behind an abstraction so it can later
 be backed by an HTTP API instead of direct filesystem access.
 
-Phase 2 — Team sharing / sync backend: extend the existing Spring Boot
-backend so vault content can be pushed/pulled/shared across clients; client
-file-I/O abstraction (Phase 1) is swapped to call this backend instead of
-(or alongside) local disk.
+**Phase 1.5 — RAG backend infrastructure (done ahead of schedule, 2026-07-24,
+see §0.1):** FastAPI + LangChain service for semantic search/Q&A over a
+vault's markdown, with a Chroma vector store scoped per `vault_id`. Built
+standalone, not yet wired to the Tauri client.
 
-Phase 3 — LLM impact analysis: pluggable `LlmClient` interface + cloud
-implementation, analyzing markdown content changes (initially local-edit
-diffs, extensible to other sources) for what changed / what might be
-missing / who's impacted.
+Phase 2 — Team sharing / sync backend: extend the Phase 1.5 FastAPI service
+(or a sibling service) so vault content can be pushed/pulled/shared across
+clients; client file-I/O abstraction (Phase 1) is swapped to call this
+backend instead of (or alongside) local disk. Also the point where the
+client is first wired to call the Phase 1.5 `/query` endpoint for search/Q&A.
+
+Phase 3 — LLM impact analysis: builds on the Phase 1.5 RAG infrastructure
+(retrieval + Claude) rather than a separate pipeline, analyzing markdown
+content changes (initially local-edit diffs, extensible to other sources)
+for what changed / what might be missing / who's impacted.
 
 Phase 4 — GitHub/GitLab notification ingestion (formerly Phase 1 of the
 original design): webhook endpoint(s), push-event parsing, diff extraction,
